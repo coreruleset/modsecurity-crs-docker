@@ -191,11 +191,13 @@ ENV \
     NGINX_X_FORWARDED_PROTO='$scheme' \
     PORT=8080 \
     PROXY_HOST_HEADER='$host' \
+    PROXY_SSL_CA_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
     PROXY_SSL_CERT_FILE=/etc/nginx/conf/proxy.crt \
     PROXY_SSL_CERT_KEY_FILE=/etc/nginx/conf/proxy.key \
     PROXY_SSL_CIPHERS="ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384" \
     PROXY_SSL=off \
     PROXY_SSL_PROTOCOLS="TLSv1.2 TLSv1.3" \
+    PROXY_SSL_SERVER_NAME=off \
     PROXY_SSL_VERIFY_DEPTH=1 \
     PROXY_SSL_VERIFY=off \
     PROXY_TIMEOUT=60s \
@@ -211,9 +213,14 @@ ENV \
     SSL_CERT_FILE=/etc/nginx/conf/server.crt \
     SSL_CERT_KEY_FILE=/etc/nginx/conf/server.key \
     SSL_CIPHERS="ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384" \
+    SSL_CLIENT_CA_CERT_FILE=/etc/nginx/ssl/ca.crt \
+    SSL_CLIENT_CA_REVOCATION_CHECK=none \
+    SSL_CLIENT_CA_REVOCATION_FILE= \
+    SSL_CLIENT_HEADER_PREFIX=X-SSL- \
     SSL_DH_BITS=2048 \
     SSL_OCSP_STAPLING=on \
     SSL_PORT=8443 \
+    SSL_REDIRECT_PORT= \
     SSL_PREFER_CIPHERS=off \
     SSL_PROTOCOLS="TLSv1.2 TLSv1.3" \
     SSL_VERIFY_DEPTH=1 \
@@ -233,7 +240,7 @@ COPY --from=crs_release /opt/owasp-crs /opt/owasp-crs
 COPY src/etc/modsecurity.d/modsecurity.conf /etc/nginx/templates/modsecurity.d/modsecurity.conf.template
 COPY src/etc/modsecurity.d/modsecurity-override.conf /etc/nginx/templates/modsecurity.d/modsecurity-override.conf.template
 COPY src/etc/modsecurity.d/setup.conf /etc/nginx/templates/modsecurity.d/setup.conf.template
-COPY nginx/docker-entrypoint.d/*.sh /docker-entrypoint.d/
+COPY nginx/docker-entrypoint.d/*.sh nginx/docker-entrypoint.d/*.envsh /docker-entrypoint.d/
 COPY src/opt/modsecurity/activate-plugins.sh /docker-entrypoint.d/94-activate-plugins.sh
 COPY src/opt/modsecurity/configure-rules.sh /docker-entrypoint.d/95-configure-rules.sh
 COPY src/opt/modsecurity/configure-rules.*.conf /docker-entrypoint.d/
@@ -265,6 +272,10 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/*; \
     apt-get clean; \
     mkdir /etc/nginx/ssl; \
+    # The proxy and server certificates are mounted here at runtime; create
+    # the directory in advance so Docker's bind mounts do not create it as root.
+    mkdir -p "${NGINX_HOME}/conf"; \
+    chown nginx:nginx "${NGINX_HOME}/conf"; \
     # Comment out the SecDisableBackendCompression option since it is not supported in V3
     sed -i 's/^\(SecDisableBackendCompression .*\)/# \1/' /etc/nginx/templates/modsecurity.d/modsecurity-override.conf.template; \
     ln -s /usr/local/modsecurity/lib/libmodsecurity.so.${MODSEC3_VERSION} /usr/local/modsecurity/lib/libmodsecurity.so.3.0; \

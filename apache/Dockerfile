@@ -130,6 +130,7 @@ ENV \
     PROXY_SSL_CIPHERS="ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384" \
     PROXY_SSL=off \
     PROXY_SSL_PROTOCOLS="all -SSLv3 -TLSv1 -TLSv1.1" \
+    PROXY_SSL_VERIFY_DEPTH=1 \
     PROXY_SSL_VERIFY=none \
     PROXY_TIMEOUT=60 \
     REMOTEIP_INT_PROXY='10.1.0.0/16' \
@@ -146,13 +147,22 @@ ENV \
     SSL_CERT_KEY_FILE=/usr/local/apache2/conf/server.key \
     SSL_CERT_FILE=/usr/local/apache2/conf/server.crt \
     SSL_CIPHERS="ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384" \
+    SSL_CLIENT_CA_CERT_FILE=/usr/local/apache2/conf/ca.crt \
+    SSL_CLIENT_CA_REVOCATION_CHECK=none \
+    SSL_CLIENT_CA_REVOCATION_FILE= \
+    SSL_CLIENT_HEADER_PREFIX=X-SSL- \
+    SSL_CLIENT_OCSP=off \
     SSL_ENGINE=on \
     SSL_HONOR_CIPHER_ORDER=on \
     SSL_OCSP_STAPLING=On \
     SSL_PORT=8443 \
+    SSL_REDIRECT_PORT= \
     SSL_PROTOCOLS="all -SSLv3 -TLSv1 -TLSv1.1" \
     SSL_SESSION_TICKETS=off \
+    SSL_VERIFY=none \
+    SSL_VERIFY_DEPTH=1 \
     TIMEOUT=60 \
+    USE_FOLINIS_MODSEC_LOGFORMAT=false \
     WORKER_CONNECTIONS=400 \
     X_FRAME_OPTIONS=SAMEORIGIN \
     # CRS specific variables
@@ -211,6 +221,8 @@ RUN set -eux; \
     sed -i -E 's|^(\s*CustomLog)(\s+\S+)+|\1 ${ACCESSLOG} modsec "env=!nologging"|g' /usr/local/apache2/conf/httpd.conf; \
 	sed -i -E 's|^(\s*ErrorLog)\s+\S+|\1 ${ERRORLOG}|g' /usr/local/apache2/conf/httpd.conf; \
 	sed -i -E 's|^(\s*TransferLog)\s+\S+|\1 ${ACCESSLOG}|g' /usr/local/apache2/conf/httpd.conf; \
+    # mod_logio provides %I and %O, used by Folini's log format
+    sed -i -E 's|#(LoadModule logio_module modules/mod_logio.so)|\1|' /usr/local/apache2/conf/httpd.conf; \
     sed -i -E 's|#(LoadModule unique_id_module)|\1|' /usr/local/apache2/conf/httpd.conf; \
     sed -i -E 's|#(LoadModule rewrite_module modules/mod_rewrite.so)|\1|' /usr/local/apache2/conf/httpd.conf; \
     sed -i -E 's|#(LoadModule proxy_module modules/mod_proxy.so)|\1|' /usr/local/apache2/conf/httpd.conf; \

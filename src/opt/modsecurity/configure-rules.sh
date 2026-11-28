@@ -113,6 +113,48 @@ get_tx_var_name() {
   echo "${1}" | awk -F'\|' '{print $4}'
 }
 
+# CRS 4.31.0 changed tx.allowed_methods and tx.allowed_http_versions from
+# space-separated values (`GET HEAD`) to pipe-enclosed entries (`|GET| |HEAD|`).
+# Rules 911100 and 920430 now look for `|<value>|`, so an old-style value
+# blocks every request. Detect the format from the config file itself, so
+# this works for any CRS version and for a custom CONFIG_FILE.
+uses_pipe_format() {
+  grep -Eq "tx\.${1}=\|" "${setup_conf_path}"
+}
+
+# to_pipe_format <value>: `GET HEAD` -> `|GET| |HEAD|`
+to_pipe_format() {
+  (
+    # Don't expand globs while splitting the value into words
+    set -f
+    result=""
+    for token in ${1}; do
+      result="${result:+${result} }|${token}|"
+    done
+    echo "${result}"
+  )
+}
+
+# normalize_value <tx var name> <value>: convert space-separated values to the
+# pipe format when the config file expects it. Values that already contain a
+# pipe are left untouched.
+normalize_value() {
+  case "${1}" in
+  allowed_methods | allowed_http_versions)
+    case "${2}" in
+    *"|"*) ;;
+    *)
+      if uses_pipe_format "${1}"; then
+        to_pipe_format "${2}"
+        return
+      fi
+      ;;
+    esac
+    ;;
+  esac
+  echo "${2}"
+}
+
 while read -r line; do
   if [ -z "${line}" ] || echo "${line}" | grep -Eq "^#"; then
     continue
@@ -133,7 +175,7 @@ while read -r line; do
       exit 1
     fi
 
-    set_value "${rule}" "${var_name}" "${tx_var_name}" "${var_value}"
+    set_value "${rule}" "${var_name}" "${tx_var_name}" "$(normalize_value "${tx_var_name}" "${var_value}")"
   fi
 done < "${DIRECTORY}/configure-rules.${CRS_VERSION}.conf"
 

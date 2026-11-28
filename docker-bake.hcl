@@ -1,7 +1,7 @@
 # docker-bake.hcl
 variable "modsec3-version" {
     # renovate: depName=ModSecurity3 packageName=owasp-modsecurity/ModSecurity datasource=github-releases
-    default = "3.0.16"
+    default = "3.0.17"
 }
 
 variable "modsec3-flags" {
@@ -10,11 +10,15 @@ variable "modsec3-flags" {
 
 variable "modsec2-version" {
     # renovate: depName=ModSecurity2 packageName=owasp-modsecurity/ModSecurity datasource=github-releases
-    default = "2.9.14"
+    default = "2.9.15"
 }
 
 variable "modsec2-flags" {
-    default = "--with-yajl --with-ssdeep --with-pcre2"
+    default = "--with-yajl --with-ssdeep --enable-pcre-jit"
+}
+
+variable "modsec2-no-jit-flags" {
+    default = "--with-yajl --with-ssdeep"
 }
 
 variable "previous-lts-crs-version" {
@@ -24,12 +28,12 @@ variable "previous-lts-crs-version" {
 
 variable "major-crs-version" {
     # renovate: depName=coreruleset/coreruleset datasource=github-releases
-    default = "4.29.0"
+    default = "4.31.0"
 }
 
 variable "current-lts-crs-version" {
     # renovate: depName=coreruleset-v4-lts packageName=coreruleset/coreruleset datasource=github-releases
-    default = "4.25.1"
+    default = "4.25.2"
 }
 
 variable "crs-versions" {
@@ -40,14 +44,28 @@ variable "crs-versions" {
   ]
 }
 
-variable "nginx-version" {
-    # renovate: depName=nginxinc/nginx-unprivileged datasource=docker
-    default = "1.30.5"
+# Base images are pinned by digest as well as by tag, so that a base image that
+# is re-pushed under the same tag (e.g. with security fixes) results in a
+# Renovate PR, and thus a new release. Each variant has its own digest, so each
+# variant has its own variable. The value is "<tag>@<digest>".
+variable "nginx-debian-image" {
+    # renovate: depName=nginx/nginx-unprivileged datasource=docker
+    default = "1.30.8@sha256:e7bb1a9c516274a5305ffd0565f36a11eb9d085591bb2db121d35286ee08c5fa"
 }
 
-variable "httpd-version" {
+variable "nginx-alpine-image" {
+    # renovate: depName=nginx/nginx-unprivileged datasource=docker
+    default = "1.30.8-alpine@sha256:637c35e46af7bc0dd3d3bcf7162e004e13ab3b370fde7cd416e2ac410b5a985a"
+}
+
+variable "httpd-debian-image" {
     # renovate: depName=httpd datasource=docker
-    default = "2.4.68"
+    default = "2.4.71@sha256:eef26a140e2817b6d9fa9b9eba883eb79b5a40032ca988503c8f7e40f90d0959"
+}
+
+variable "httpd-alpine-image" {
+    # renovate: depName=httpd datasource=docker
+    default = "2.4.71-alpine@sha256:32bd0639bcc4917ef1fd9363a1d9dd2dd9c498565118b062a10d51e43a5c3a24"
 }
 
 variable "modsecurity-nginx-version" {
@@ -105,6 +123,13 @@ function "patch" {
     result = join(".", slice(split(".", version),0,3))
 }
 
+# Extracts the upstream version from an image reference of the form
+# "<version>[-<suffix>]@<digest>", e.g. "1.30.7-alpine@sha256:..." -> "1.30.7".
+function "image-version" {
+    params = [image]
+    result = split("-", split("@", image)[0])[0]
+}
+
 function "tag" {
     params = [tag]
     result = [for repo in split(",", REPOS) : "${trimspace(repo)}:${tag}"]
@@ -138,7 +163,7 @@ group "default" {
 
 target "platforms-base" {
     context="."
-    platforms = ["linux/amd64", "linux/arm64", "linux/i386"]
+    platforms = ["linux/amd64", "linux/arm64"]
     labels = {
         "org.opencontainers.image.source" = "https://github.com/coreruleset/modsecurity-crs-docker"
     }
@@ -159,14 +184,14 @@ target "apache" {
             {
                 name = "debian"
                 dockerfile="apache/Dockerfile"
-                image = "docker-image://httpd:${httpd-version}"
+                image = "docker-image://httpd:${httpd-debian-image}"
                 lua_modules = join(" ", lua-modules-debian)
                 tag_base = "apache"
             },
             {
                 name = "alpine"
                 dockerfile = "apache/Dockerfile-alpine"
-                image = "docker-image://httpd:${httpd-version}-alpine"
+                image = "docker-image://httpd:${httpd-alpine-image}"
                 lua_modules = join(" ", lua-modules-alpine)
                 tag_base = "apache-alpine"
             }
@@ -190,6 +215,45 @@ target "apache" {
     )
 }
 
+target "apache-no-jit" {
+    matrix = {
+        crs_entry = crs-versions
+        base = [
+            {
+                name = "debian"
+                dockerfile = "apache/Dockerfile"
+                image = "docker-image://httpd:${httpd-debian-image}"
+                lua_modules = join(" ", lua-modules-debian)
+                tag_base = "apache-no-jit"
+            },
+            {
+                name = "alpine"
+                dockerfile = "apache/Dockerfile-alpine"
+                image = "docker-image://httpd:${httpd-alpine-image}"
+                lua_modules = join(" ", lua-modules-alpine)
+                tag_base = "apache-alpine-no-jit"
+            }
+        ]
+    }
+
+    inherits = ["platforms-base"]
+    name = "apache-no-jit-${base.name}-${crs_entry.tag}"
+    contexts = {
+        image = base.image
+    }
+    dockerfile = base.dockerfile
+    args = {
+        MODSEC2_FLAGS = modsec2-no-jit-flags
+        CRS_RELEASE = crs_entry.version
+        LUA_MODULES = base.lua_modules
+    }
+    tags = concat(
+        equal(crs_entry.tag, "latest") ? tag(base.tag_base) : [],
+        equal(crs_entry.tag, "latest") ? vtag("${crs_entry.version}", base.tag_base) : [],
+        contains(["v3-lts", "v4-lts"], crs_entry.tag) ? lts-tag("${crs_entry.version}", base.tag_base) : []
+    )
+}
+
 target "nginx" {
     matrix = {
         crs_entry = crs-versions
@@ -197,14 +261,16 @@ target "nginx" {
             {
                 name = "debian"
                 dockerfile = "nginx/Dockerfile"
-                image = "docker-image://nginxinc/nginx-unprivileged:${nginx-version}"
+                image = "docker-image://nginx/nginx-unprivileged:${nginx-debian-image}"
+                version = image-version(nginx-debian-image)
                 lua_modules = join(" ", lua-modules-debian)
                 tag_base = "nginx"
             },
             {
                 name = "alpine"
                 dockerfile = "nginx/Dockerfile-alpine"
-                image = "docker-image://nginxinc/nginx-unprivileged:${nginx-version}-alpine"
+                image = "docker-image://nginx/nginx-unprivileged:${nginx-alpine-image}"
+                version = image-version(nginx-alpine-image)
                 lua_modules = join(" ", lua-modules-alpine)
                 tag_base = "nginx-alpine"
                 crs_release = crs-versions
@@ -229,7 +295,7 @@ target "nginx" {
     dockerfile = base.dockerfile
     args = {
         CRS_RELEASE = crs_entry.version
-        NGINX_VERSION = nginx-version
+        NGINX_VERSION = base.version
         LUA_MODULES = base.lua_modules
         NGINX_DYNAMIC_MODULES = join(" ", [for mod in nginx-dynamic-modules : join(" ", [mod.owner, mod.name, mod.version])])
         NGINX_HOME = "/etc/nginx"

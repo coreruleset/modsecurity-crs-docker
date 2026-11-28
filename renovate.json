@@ -7,6 +7,7 @@
   "enabledManagers": [
     "custom.regex"
   ],
+  "prCreation": "immediate",
   "packageRules": [
     {
       "matchDepNames": [
@@ -29,7 +30,8 @@
       "groupSlug": "all-minor-patch",
       "matchUpdateTypes": [
         "minor",
-        "patch"
+        "patch",
+        "digest"
       ],
       "prBodyColumns": [
         "Package",
@@ -74,9 +76,9 @@
     },
     {
       "matchDepNames": [
-        "nginxinc/nginx-unprivileged"
+        "nginx/nginx-unprivileged"
       ],
-      "allowedVersions": "/^[0-9]+\\.(?:[1-9]\\d*)?[02468]\\.[0-9]+$/",
+      "allowedVersions": "/^[0-9]+\\.(?:[1-9]\\d*)?[02468]\\.[0-9]+(?:-alpine)?$/",
       "minimumReleaseAge": "0 days"
     },
     {
@@ -84,6 +86,32 @@
         "httpd"
       ],
       "minimumReleaseAge": "0 days"
+    },
+    {
+      "description": "Base images ship security fixes: keep them in their own PR and do not wait for the daily schedule",
+      "matchDepNames": [
+        "httpd",
+        "nginx/nginx-unprivileged"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "base images",
+      "groupSlug": "base-images",
+      "schedule": [
+        "at any time"
+      ],
+      "minimumReleaseAge": "6 hours",
+      "automerge": false,
+      "commitMessageSuffix": ""
+    },
+    {
+      "description": "Version lines in the README have no digest to pin",
+      "matchFileNames": [
+        "README.md"
+      ],
+      "pinDigests": false
     }
   ],
   "customManagers": [
@@ -94,8 +122,19 @@
         "/^docker-bake\\.hcl$/"
       ],
       "matchStrings": [
-        "depName=(?<depName>[^\\s]+)(?:\\s+packageName=(?<packageName>[^\\s]+))?\\s+datasource=(?<datasource>[^\\s]+)\\s+[^\"]+\"(?<currentValue>[^\"]+)\""
+        "depName=(?<depName>[^\\s]+)(?:\\s+packageName=(?<packageName>[^\\s]+))?\\s+datasource=(?<datasource>[^\\s]+)\\s+[^\"]+\"(?<currentValue>[^\"@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\""
       ]
+    },
+    {
+      "description": "Test script: Albedo backend",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^tests/verify-image\\.sh$/"
+      ],
+      "matchStrings": [
+        "(?<depName>ghcr\\.io/coreruleset/albedo):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"
+      ],
+      "datasourceTemplate": "docker"
     },
     {
       "description": "Docs: nginx",
@@ -106,7 +145,7 @@
       "matchStrings": [
         ".*on [Nn]ginx (?<currentValue>\\d+\\.\\d+\\.\\d+)"
       ],
-      "depNameTemplate": "nginxinc/nginx-unprivileged",
+      "depNameTemplate": "nginx/nginx-unprivileged",
       "datasourceTemplate": "docker"
     },
     {
