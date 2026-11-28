@@ -283,6 +283,17 @@ if [ -n "${tls_redirect_image}" ]; then
   exit 0
 fi
 
+printf '\n### %s: allowed request ###\n' "${variant}"
+
+# The backend is a dummy, so the status is not 200. Anything but a 403 shows
+# that ModSecurity let the request through. If ALLOWED_METHODS or
+# ALLOWED_HTTP_VERSIONS are written in the wrong format for the CRS version,
+# every request is blocked and this check fails.
+benign_headers="${workdir}/benign.txt"
+curl -sS -D "${benign_headers}" -o /dev/null "${url}/"
+check "benign request is not blocked" "yes" \
+  "$([ "$(status "${benign_headers}")" != "403" ] && echo yes || echo no)"
+
 printf '\n### %s: blocked request ###\n' "${variant}"
 
 attack_headers="${workdir}/attack.txt"
