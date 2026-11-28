@@ -360,8 +360,8 @@ All these variables impact in configuration directives in the modsecurity engine
 
 | Name     | Description|
 | -------- | ------------------------------------------------------------------- |
-| ALLOWED_HTTP_VERSIONS | A string indicating the allowed_http_versions (Default: `HTTP/1.0 HTTP/1.1 HTTP/2 HTTP/2.0`) |
-| ALLOWED_METHODS | A string indicating the allowed_methods (Default: `GET HEAD POST OPTIONS`) |
+| ALLOWED_HTTP_VERSIONS | A space-separated list of the allowed HTTP versions (Default: `HTTP/1.0 HTTP/1.1 HTTP/2 HTTP/2.0`). CRS 4.31.0 and later expect pipe-enclosed entries (`\|HTTP/1.1\| \|HTTP/2\|`). Space-separated values are converted to that format automatically, so they work with every image; prefer them over pipe-enclosed values, which break CRS versions before 4.31.0 |
+| ALLOWED_METHODS | A space-separated list of the allowed HTTP methods (Default: `GET HEAD POST OPTIONS`). CRS 4.31.0 and later expect pipe-enclosed entries (`\|GET\| \|POST\|`). Space-separated values are converted to that format automatically, so they work with every image; prefer them over pipe-enclosed values, which break CRS versions before 4.31.0 |
 | ALLOWED_REQUEST_CONTENT_TYPE | A string indicating the allowed_request_content_type (Default: `\|application/x-www-form-urlencoded\| \|multipart/form-data\| \|multipart/related\| \|text/xml\| \|application/xml\| \|application/soap+xml\| \|application/json\| \|application/cloudevents+json\| \|application/cloudevents-batch+json\|`) |
 | ALLOWED_REQUEST_CONTENT_TYPE_CHARSET | A string indicating the allowed_request_content_type_charset (Default: `\|utf-8\| \|iso-8859-1\| \|iso-8859-15\| \|windows-1252\|`) |
 | ANOMALY_INBOUND | An integer indicating the inbound_anomaly_score_threshold (Default: `5`) |
