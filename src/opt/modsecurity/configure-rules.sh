@@ -101,8 +101,16 @@ get_var_name() {
 }
 
 get_var_value() {
-  # Get the variable name, produce "${<var name>}" and use eval to expand
-  eval "echo $(echo "${1}" | awk -F'\|' '{print "${"$2"}"}' || true)"
+  # The value of the environment variable named in the line, exactly as set.
+  # POSIX sh has no indirect expansion, so this needs eval. The name is checked
+  # to be a plain identifier first, and the expansion is quoted inside the
+  # evaluated code, so the value is never word-split or glob-expanded, and
+  # printf, unlike echo, does not take it for an option.
+  name="$(get_var_name "${1}")"
+  case "${name}" in
+  "" | [!A-Za-z_]* | *[!A-Za-z0-9_]*) return 0 ;;
+  esac
+  eval "printf '%s' \"\${${name}:-}\""
 }
 
 get_rule() {
