@@ -12,9 +12,6 @@ env:
   # sha256sum format: <hash><space><format (space for text)><file name>
   MODSECURITY_RECOMMENDED: "a4b9bed9b27e9be225b76d3965b4237416aba62432c9824aca431dbac4e72f43  modsecurity.conf-recommended"
   GO_FTW_VERSION: '2.4.0'
-  # Pulled from ghcr.io, which the jobs log in to, rather than anonymously from Docker Hub.
-  # renovate: datasource=docker depName=ghcr.io/aquasecurity/trivy
-  TRIVY_IMAGE: "ghcr.io/aquasecurity/trivy:0.74.0@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969"
 
 jobs:
   prepare:
@@ -402,45 +399,12 @@ jobs:
           retention-days: 7
           overwrite: true
 
-      # The scanner runs as a container rather than through the action: it parses
-      # attacker-supplied image contents, so it gets the database and the image and
-      # nothing else. Downloading the database is the only step that needs a network.
-      # One cache entry per day: the database is refreshed below anyway, and a
-      # per-run key would fill the repository cache with copies of it.
-      - name: Trivy cache key
-        id: trivy-cache-key
-        run: echo "day=$(date -u +%F)" >> "${GITHUB_OUTPUT}"
-
-      - name: Cache the Trivy database
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # ratchet:actions/cache@v6.1.0
-        with:
-          path: .trivy-cache
-          key: trivy-db-${{ steps.trivy-cache-key.outputs.day }}
-          restore-keys: trivy-db-
-
-      # mirror.gcr.io is tried first, then ghcr.io. The Docker config written by the
-      # login step is mounted so the ghcr.io fallback is authenticated, with
-      # credentials scoped to that registry. Retried, because a rate limit or reset
-      # here would otherwise fail the job after the functional tests have passed.
-      - name: Update the Trivy database
-        run: |
-          set -euo pipefail
-          mkdir -p .trivy-cache
-          auth=()
-          if [ -f "${HOME}/.docker/config.json" ]; then
-            auth=(-v "${HOME}/.docker/config.json:/docker/config.json:ro" -e DOCKER_CONFIG=/docker)
-          fi
-          for attempt in 1 2 3; do
-            if docker run --rm "${auth[@]}" \
-                -v "${PWD}/.trivy-cache:/cache" \
-                "${TRIVY_IMAGE}" \
-                image --cache-dir /cache --download-db-only; then
-              exit 0
-            fi
-            echo "::warning::Trivy database download failed (attempt ${attempt} of 3)"
-            if [ "${attempt}" -lt 3 ]; then sleep $(( attempt * 30 )); fi
-          done
-          exit 1
+      # The scanner runs as a container rather than through the action, and parses
+      # attacker-supplied image contents, so .github/workflows/trivy.sh gives it the
+      # database and the image and nothing else. Downloading the database is the only
+      # step that needs a network.
+      - name: Trivy database
+        uses: ./.github/actions/trivy-db
 
       # The published image for the same target and platform is the baseline: a
       # vulnerability it already has is not one this change introduced.
@@ -453,10 +417,7 @@ jobs:
           set -euo pipefail
           image="$(docker buildx bake --print "${TARGET}" \
             | jq -r --arg target "${TARGET}" '.target[$target].tags | map(select(startswith("ghcr.io/"))) | .[0]')"
-          # --platform on save as well: with the containerd image store the tag points
-          # at the whole multi-platform index, and only this platform was pulled.
-          if docker pull --platform "${PLATFORM}" "${image}" \
-              && docker save --platform "${PLATFORM}" -o published.tar "${image}"; then
+          if .github/workflows/trivy.sh fetch "${image}" "${PLATFORM}" published.tar; then
             echo "tar=published.tar" >> "${GITHUB_OUTPUT}"
           else
             echo "::warning::Could not fetch ${image} (${PLATFORM}); every finding is reported and none fails the build"
@@ -466,13 +427,11 @@ jobs:
       # Fails only on fixed HIGH/CRITICAL vulnerabilities that the published image
       # does not have. Those already in it usually wait on an upstream base image
       # rebuild, which nothing in this repository can speed up, so they are reported
-      # as a warning instead. The images come from tars, so the scans need no
-      # registry access and run with the network switched off.
+      # as a warning instead.
       - name: Scan ${{ matrix.target }} for vulnerabilities
         env:
           TARGET: ${{ matrix.target }}
           BASELINE: ${{ steps.baseline.outputs.tar }}
-          TRIVY_CACHE_DIR: ${{ github.workspace }}/.trivy-cache
         run: |
-          .github/workflows/scan-for-new-vulnerabilities.sh \
+          .github/workflows/trivy.sh compare \
             "${TARGET}-verification.tar" ${BASELINE:+"${BASELINE}"}

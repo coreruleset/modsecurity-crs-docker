@@ -187,13 +187,13 @@
       "datasourceTemplate": "github-releases"
     },
     {
-      "description": "Tool images pinned in workflow environment variables",
+      "description": "CI scripts: tool images",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^\\.github/workflows/[^/]+\\.yml$/"
+        "/^\\.github/workflows/[^/]+\\.sh$/"
       ],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+[A-Z_]+: \"[^\":]+:(?<currentValue>[^\"@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\""
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+[a-z_]+=\"[^\":]+:(?<currentValue>[^\"@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\""
       ]
     },
     {
