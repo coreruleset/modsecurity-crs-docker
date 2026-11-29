@@ -28,7 +28,7 @@ variable "previous-lts-crs-version" {
 
 variable "major-crs-version" {
     # renovate: depName=coreruleset/coreruleset datasource=github-releases
-    default = "4.30.0"
+    default = "4.31.0"
 }
 
 variable "current-lts-crs-version" {
@@ -50,22 +50,22 @@ variable "crs-versions" {
 # variant has its own variable. The value is "<tag>@<digest>".
 variable "nginx-debian-image" {
     # renovate: depName=nginx/nginx-unprivileged datasource=docker
-    default = "1.30.6@sha256:847080049e23239e86144f01a4b79252db60494cebea58e827ae4e7d66c96c58"
+    default = "1.30.8@sha256:e7bb1a9c516274a5305ffd0565f36a11eb9d085591bb2db121d35286ee08c5fa"
 }
 
 variable "nginx-alpine-image" {
     # renovate: depName=nginx/nginx-unprivileged datasource=docker
-    default = "1.30.6-alpine@sha256:44e74ca483234093081138b6d7b6f561d55557756a2deefc3a5056148defeb99"
+    default = "1.30.8-alpine@sha256:637c35e46af7bc0dd3d3bcf7162e004e13ab3b370fde7cd416e2ac410b5a985a"
 }
 
 variable "httpd-debian-image" {
     # renovate: depName=httpd datasource=docker
-    default = "2.4.69@sha256:f6a86043744215e4be90cf8804375d90022a711d892c9aa2d7085c089ee2cb54"
+    default = "2.4.71@sha256:eef26a140e2817b6d9fa9b9eba883eb79b5a40032ca988503c8f7e40f90d0959"
 }
 
 variable "httpd-alpine-image" {
     # renovate: depName=httpd datasource=docker
-    default = "2.4.69-alpine@sha256:27336a0e73b420664ea3de684d575c9c5cb09b328dc4449c4c4e47c6d101810c"
+    default = "2.4.71-alpine@sha256:32bd0639bcc4917ef1fd9363a1d9dd2dd9c498565118b062a10d51e43a5c3a24"
 }
 
 variable "modsecurity-nginx-version" {
@@ -124,7 +124,7 @@ function "patch" {
 }
 
 # Extracts the upstream version from an image reference of the form
-# "<version>[-<suffix>]@<digest>", e.g. "1.30.6-alpine@sha256:..." -> "1.30.6".
+# "<version>[-<suffix>]@<digest>", e.g. "1.30.7-alpine@sha256:..." -> "1.30.7".
 function "image-version" {
     params = [image]
     result = split("-", split("@", image)[0])[0]

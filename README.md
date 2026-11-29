@@ -65,10 +65,10 @@ Examples:
 
 ## OS Variants
 
-* nginx – *ModSecurity v3.0.17 on Nginx 1.30.6 official stable base image, and latest stable OWASP CRS 4.30.0*
+* nginx – *ModSecurity v3.0.17 on Nginx 1.30.8 official stable base image, and latest stable OWASP CRS 4.31.0*
    * [nginx](https://github.com/coreruleset/modsecurity-crs-docker/blob/master/nginx/Dockerfile)
    * [nginx-alpine](https://github.com/coreruleset/modsecurity-crs-docker/blob/master/nginx/Dockerfile-alpine)
-* Apache httpd – *ModSecurity v2.9.15 on Apache 2.4.69 official stable base image, and latest stable OWASP CRS 4.30.0*
+* Apache httpd – *ModSecurity v2.9.15 on Apache 2.4.71 official stable base image, and latest stable OWASP CRS 4.31.0*
    * [apache](https://github.com/coreruleset/modsecurity-crs-docker/blob/master/apache/Dockerfile)
    * [apache-alpine](https://github.com/coreruleset/modsecurity-crs-docker/blob/master/apache/Dockerfile-alpine)
 
@@ -360,8 +360,8 @@ All these variables impact in configuration directives in the modsecurity engine
 
 | Name     | Description|
 | -------- | ------------------------------------------------------------------- |
-| ALLOWED_HTTP_VERSIONS | A string indicating the allowed_http_versions (Default: `HTTP/1.0 HTTP/1.1 HTTP/2 HTTP/2.0`) |
-| ALLOWED_METHODS | A string indicating the allowed_methods (Default: `GET HEAD POST OPTIONS`) |
+| ALLOWED_HTTP_VERSIONS | A space-separated list of the allowed HTTP versions (Default: `HTTP/1.0 HTTP/1.1 HTTP/2 HTTP/2.0`). CRS 4.31.0 and later expect pipe-enclosed entries (`\|HTTP/1.1\| \|HTTP/2\|`). Space-separated values are converted to that format automatically, so they work with every image; prefer them over pipe-enclosed values, which break CRS versions before 4.31.0 |
+| ALLOWED_METHODS | A space-separated list of the allowed HTTP methods (Default: `GET HEAD POST OPTIONS`). CRS 4.31.0 and later expect pipe-enclosed entries (`\|GET\| \|POST\|`). Space-separated values are converted to that format automatically, so they work with every image; prefer them over pipe-enclosed values, which break CRS versions before 4.31.0 |
 | ALLOWED_REQUEST_CONTENT_TYPE | A string indicating the allowed_request_content_type (Default: `\|application/x-www-form-urlencoded\| \|multipart/form-data\| \|multipart/related\| \|text/xml\| \|application/xml\| \|application/soap+xml\| \|application/json\| \|application/cloudevents+json\| \|application/cloudevents-batch+json\|`) |
 | ALLOWED_REQUEST_CONTENT_TYPE_CHARSET | A string indicating the allowed_request_content_type_charset (Default: `\|utf-8\| \|iso-8859-1\| \|iso-8859-15\| \|windows-1252\|`) |
 | ANOMALY_INBOUND | An integer indicating the inbound_anomaly_score_threshold (Default: `5`) |
@@ -527,6 +527,10 @@ On nginx, `PROXY_SSL_SERVER_NAME=on` (as shown) sends the backend name with SNI,
 > The certificate and the key have to be readable by the unprivileged user the container runs as (`httpd` on the Apache images, `nginx` on the nginx images): a key mounted with `0600 root:root` makes the container fail to start. Relax the permissions if needed (e.g. `chmod 644 proxy.crt proxy.key`).
 >
 > On nginx images built for a read-only root filesystem (experimental, unpublished; see [Read-only Root Filesystem](#read-only-root-filesystem)), do not mount the certificates into `${NGINX_HOME}/conf`: that directory is populated from the bootstrap copy at startup. Mount them somewhere else and point `PROXY_SSL_CERT_FILE` and `PROXY_SSL_CERT_KEY_FILE` at the mounted paths instead.
+
+### Standalone mode (no backend)
+
+If you don't have a backend to proxy to (e.g. a quick demo, or protecting a plain static site), override `default.conf.template` to drop the `proxy_backend.conf` include and serve files directly instead. See [`examples/standalone-static`](examples/standalone-static) for a working `docker compose` setup.
 
 ## ServerName
 
