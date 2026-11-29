@@ -68,10 +68,12 @@ EOF
   # and whether the expression is enclosed in single quotes.
   # Use `#` as pattern delimiter, as `/` is part of some variable values.
   # Try to find and update the variable (with or without quotes)
+  # Newlines would start new ed commands; escape replacement metacharacters.
+  ed_value="$(printf '%s' "${var_value}" | tr '\n' ' ' | sed 's/[\\&#]/\\&/g')"
   ed -s "${setup_conf_path}" <<EOF 2 > /dev/null
 /id:${rule}/
 /setvar:'\?tx\.${tx_var_name}=/
-s#=[^,'"]\+#=${var_value}#
+s#=[^,'"]\+#=${ed_value}#
 wq
 EOF
 }
