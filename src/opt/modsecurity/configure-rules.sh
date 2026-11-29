@@ -160,7 +160,8 @@ normalize_value() {
     esac
     ;;
   esac
-  echo "${2}"
+  # printf, unlike echo, keeps values such as `-n` and backslashes intact
+  printf '%s\n' "${2}"
 }
 
 while read -r line; do
