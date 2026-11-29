@@ -15,7 +15,7 @@ jobs:
     permissions:
       contents: read
     outputs:
-      # [{"image":"<ghcr image>","platform":"<platform>","slug":"<tag>-<platform>"},...]
+      # [{"image":"<ghcr image>","platform":"<platform>","slug":"<bake target>-<platform>"},...]
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - name: Checkout
@@ -35,14 +35,18 @@ jobs:
           # others (e.g. "4.25-nginx-lts"). The CRS variants share a base image, but each
           # is published from its own build, so each is scanned.
           # Registries normalise linux/i386 to linux/386, which is what Trivy expects.
+          # The slug, which names the code scanning category, uses the bake target
+          # rather than the tag: the LTS tags move with each LTS release, and a
+          # category that no longer receives uploads keeps its alerts open.
           matrix="$(docker buildx bake --print default | jq -c '
-            [ .target[]
-              | (.tags | map(select(startswith("ghcr.io/"))) | .[0]) as $image
-              | .platforms[]
+            [ .target | to_entries[]
+              | .key as $target
+              | (.value.tags | map(select(startswith("ghcr.io/"))) | .[0]) as $image
+              | .value.platforms[]
               | sub("^linux/i386$"; "linux/386") as $platform
               | {image: $image,
                  platform: $platform,
-                 slug: (($image | split(":")[1]) + "-" + ($platform | gsub("/"; "-")))} ]
+                 slug: ($target + "-" + ($platform | gsub("/"; "-")))} ]
             | unique')"
           echo "matrix=${matrix}" >> "${GITHUB_OUTPUT}"
 

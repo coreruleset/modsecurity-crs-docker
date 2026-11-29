@@ -9,6 +9,7 @@
 #       the only command that runs the scanner with network access.
 #   trivy.sh fetch <image> <platform> <tar>
 #       Pull one platform of a published image and save it as a tar to scan.
+#       Exits with 3 if the registry does not have the image.
 #   trivy.sh sarif <image tar> <output.sarif>
 #       Report fixed HIGH and CRITICAL vulnerabilities as SARIF, for code scanning.
 #   trivy.sh compare <candidate tar> [<baseline tar>]
@@ -25,6 +26,10 @@ default_image="ghcr.io/aquasecurity/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5
 TRIVY_IMAGE="${TRIVY_IMAGE:-${default_image}}"
 TRIVY_CACHE_DIR="${TRIVY_CACHE_DIR:-${PWD}/.trivy-cache}"
 
+# The scanner runs as the calling user, so everything it writes, the database
+# in particular, stays readable to the steps that follow, such as the cache save.
+user=(--user "$(id -u):$(id -g)")
+
 # update-db
 # mirror.gcr.io is tried first, then ghcr.io. A Docker config written by a login
 # step is mounted so the ghcr.io fallback is authenticated, with credentials scoped
@@ -37,7 +42,7 @@ update_db() {
     auth=(-v "${HOME}/.docker/config.json:/docker/config.json:ro" -e DOCKER_CONFIG=/docker)
   fi
   for attempt in 1 2 3; do
-    if docker run --rm "${auth[@]}" \
+    if docker run --rm "${user[@]}" "${auth[@]}" \
       -v "${TRIVY_CACHE_DIR}:/cache" \
       "${TRIVY_IMAGE}" \
       image --cache-dir /cache --download-db-only; then
@@ -51,32 +56,51 @@ update_db() {
 
 # fetch <image> <platform> <tar>
 # Docker pulls the platform asked for, so the scanner never talks to a registry and
-# never has to pick a manifest itself. --platform on save as well: with the
-# containerd image store the tag points at the whole multi-platform index, and only
-# this platform was pulled.
+# never has to pick a manifest itself. Retried, because the pull request check
+# would otherwise lose its baseline over a rate limit or reset. A missing image is
+# told apart from a failed pull, so a caller can treat only that as "never
+# published".
 fetch() {
-  docker pull --platform "${2}" "${1}"
-  docker save --platform "${2}" -o "${3}" "${1}"
+  local attempt err
+  for attempt in 1 2 3; do
+    if docker pull --platform "${2}" "${1}"; then
+      # --platform on save as well: with the containerd image store the tag points
+      # at the whole multi-platform index, and only this platform was pulled.
+      docker save --platform "${2}" -o "${3}" "${1}"
+      return
+    fi
+    # The inspect fails either way, so its message decides
+    err="$(docker manifest inspect "${1}" 2>&1 > /dev/null || true)"
+    if printf '%s' "${err}" | grep -Eqi 'manifest unknown|not found'; then
+      echo "::warning::${1} is not published"
+      return 3
+    fi
+    echo "::warning::Pulling ${1} failed (attempt ${attempt} of 3)"
+    if [ "${attempt}" -lt 3 ]; then sleep $((attempt * 15)); fi
+  done
+  return 1
 }
 
 # scan <image tar> <format> <output file>
 # The scanner parses attacker-supplied image contents, so it runs with the network
-# switched off and only the database, the image and an output directory mounted.
-# Java archives are skipped: scanning them needs a separate 1.5 GB database that is
+# switched off and only the database (read-only), the image and an output directory
+# mounted. Its layer cache is kept in memory, so nothing it writes ends up in the
+# database directory, which is cached and restored by later jobs. Java archives are skipped: scanning them needs a separate 1.5 GB database that is
 # not downloaded, and the only ones these images carry come from Debian packages,
 # which the OS package scan already covers.
 scan() {
   local out_dir
   out_dir="$(dirname "${3}")"
   mkdir -p "${out_dir}"
-  docker run --rm --network none \
-    -v "${TRIVY_CACHE_DIR}:/cache" \
+  docker run --rm --network none "${user[@]}" \
+    -v "${TRIVY_CACHE_DIR}:/cache:ro" \
     -v "$(realpath "${1}"):/scan/image.tar:ro" \
     -v "$(realpath "${out_dir}"):/out" \
     "${TRIVY_IMAGE}" \
     image \
     --quiet \
     --cache-dir /cache \
+    --cache-backend memory \
     --skip-db-update \
     --input /scan/image.tar \
     --scanners vuln \
@@ -167,7 +191,7 @@ table() {
 }
 
 usage() {
-  sed -n '6,15p' "${0}" | sed 's/^# \{0,1\}//' >&2
+  sed -n '6,16p' "${0}" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
