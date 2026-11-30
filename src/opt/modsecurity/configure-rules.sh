@@ -68,10 +68,12 @@ EOF
   # and whether the expression is enclosed in single quotes.
   # Use `#` as pattern delimiter, as `/` is part of some variable values.
   # Try to find and update the variable (with or without quotes)
+  # Newlines would start new ed commands; escape replacement metacharacters.
+  ed_value="$(printf '%s' "${var_value}" | tr '\n' ' ' | sed 's/[\\&#]/\\&/g')"
   ed -s "${setup_conf_path}" <<EOF 2 > /dev/null
 /id:${rule}/
 /setvar:'\?tx\.${tx_var_name}=/
-s#=[^,'"]\+#=${var_value}#
+s#=[^,'"]\+#=${ed_value}#
 wq
 EOF
 }
@@ -101,8 +103,16 @@ get_var_name() {
 }
 
 get_var_value() {
-  # Get the variable name, produce "${<var name>}" and use eval to expand
-  eval "echo $(echo "${1}" | awk -F'\|' '{print "${"$2"}"}' || true)"
+  # The value of the environment variable named in the line, exactly as set.
+  # POSIX sh has no indirect expansion, so this needs eval. The name is checked
+  # to be a plain identifier first, and the expansion is quoted inside the
+  # evaluated code, so the value is never word-split or glob-expanded, and
+  # printf, unlike echo, does not take it for an option.
+  name="$(get_var_name "${1}")"
+  case "${name}" in
+  "" | [!A-Za-z_]* | *[!A-Za-z0-9_]*) return 0 ;;
+  esac
+  eval "printf '%s' \"\${${name}:-}\""
 }
 
 get_rule() {
@@ -152,7 +162,8 @@ normalize_value() {
     esac
     ;;
   esac
-  echo "${2}"
+  # printf, unlike echo, keeps values such as `-n` and backslashes intact
+  printf '%s\n' "${2}"
 }
 
 while read -r line; do
