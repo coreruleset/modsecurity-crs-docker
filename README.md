@@ -261,6 +261,7 @@ These variables are common to image variants and will set defaults based on the 
 | SERVER_ADMIN  | A string value indicating the address where problems with the server should be e-mailed (Default: `root@localhost`) |
 | SERVER_SIGNATURE | A string value configuring the footer on server-generated documents (Allowed values: `On`, `Off`, `EMail`. Default: `Off`) |
 | SERVER_TOKENS | Option defining the server information presented to clients in the `Server` HTTP response header. Also see `MODSEC_SERVER_SIGNATURE`. (Allowed values: `Full`, `Prod[uctOnly]`, `Major`, `Minor`, `Min[imal]`, `OS`. Default: `Prod`). |
+| SSL_ECDH_CURVE | A string indicating the colon separated curves/groups used for ECDHE key exchange, passed as `Curves` via [SSLOpenSSLConfCmd](https://httpd.apache.org/docs/2.4/mod/mod_ssl.html#sslopensslconfcmd) (Default: `X25519:prime256v1:secp384r1`) |
 | SSL_ENGINE  | A string indicating the SSL Engine Operation Switch (Default: `on`) |
 | SSL_HONOR_CIPHER_ORDER | A string indicating if, when enabled, the server should honor its own cipher order defined by `SSLCipherSuite` [rather than the client's](https://httpd.apache.org/docs/2.4/mod/mod_ssl.html#sslhonorcipherorder) (Allowed values: `on`, `off`. Default: `on`) |
 | SSL_PORT | Port number where the SSL enabled webserver is listening | `8443` | - |
@@ -304,6 +305,7 @@ These variables are common to image variants and will set defaults based on the 
 | SERVER_TOKENS | Controls how much server-identifying information is emitted in the `Server` HTTP response header and on error pages. It controls the level of detail, not whether nginx identifies itself: `off` still yields `Server: nginx`. `SERVER_HEADER` overrides the header, while this setting keeps governing the error page body. (Allowed values: `on`, `off`, `build`. Default: `off`). |
 | SET_REAL_IP_FROM | A string of comma separated IP, CIDR, or UNIX domain socket addresses that are trusted to replace addresses in `REAL_IP_HEADER` (Default: `127.0.0.1`). See [set_real_ip_from](http://nginx.org/en/docs/http/ngx_http_realip_module.html#set_real_ip_from) |
 | SSL_DH_BITS | A numeric value indicating the size (in bits) to use for the generated DH-params file (Default 2048) |
+| SSL_ECDH_CURVE | A string indicating the curve(s) used for ECDHE key exchange, colon separated (see [ssl_ecdh_curve](https://nginx.org/en/docs/http/ngx_http_ssl_module.html#ssl_ecdh_curve)) (Default: `auto`) |
 | SSL_PORT | Port number where the SSL enabled webserver is listening | `8443` | We run as unprivileged user. |
 | SSL_PREFER_CIPHERS | A string value indicating if the server ciphers should be preferred over client ciphers when using the SSLv3 and TLS protocols (Allowed values: `on`, `off`. Default: `off`)|
 | WORKER_CONNECTIONS  | Maximum number of simultaneous connections that can be opened by a worker process (Default: `1024`) |
