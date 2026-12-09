@@ -50,12 +50,12 @@ variable "crs-versions" {
 # variant has its own variable. The value is "<tag>@<digest>".
 variable "nginx-debian-image" {
     # renovate: depName=nginx/nginx-unprivileged datasource=docker
-    default = "1.30.8@sha256:7ade16444ac7cb913655376bf965606e77244aa56e0c1deed4327fc335b0bb10"
+    default = "1.30.8@sha256:dbd5e3ebee456ec6a12ad61adff2aa401212f4d943b0b6f49a8025ccacf1ce71"
 }
 
 variable "nginx-alpine-image" {
     # renovate: depName=nginx/nginx-unprivileged datasource=docker
-    default = "1.30.8-alpine@sha256:00dd7b9d89a7683b2681184cbaa9535aa98d93d3a138ddd9ad323a16f000e35c"
+    default = "1.30.8-alpine@sha256:6d0c064fead7c19190cfaefb10a39281936be40cf2420da36596c74b4ebd82fd"
 }
 
 variable "httpd-debian-image" {
@@ -65,7 +65,7 @@ variable "httpd-debian-image" {
 
 variable "httpd-alpine-image" {
     # renovate: depName=httpd datasource=docker
-    default = "2.4.71-alpine@sha256:32bd0639bcc4917ef1fd9363a1d9dd2dd9c498565118b062a10d51e43a5c3a24"
+    default = "2.4.71-alpine@sha256:1552368e778f980c8efecc72dbe224ce3bdb6d79fa15c622bfd1f19ee0912cbc"
 }
 
 variable "modsecurity-nginx-version" {
