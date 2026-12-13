@@ -60,12 +60,12 @@ variable "nginx-alpine-image" {
 
 variable "httpd-debian-image" {
     # renovate: depName=httpd datasource=docker
-    default = "2.4.72@sha256:543c39317cef5a4b81b145fb549cd3eed16b8e1d9cba86b168a5e870cb72b8af"
+    default = "2.4.72@sha256:9cf7522cf82993ba13c53f0a81ff3b4fff5ae2a7e50daaa95421fbf13f8ec82f"
 }
 
 variable "httpd-alpine-image" {
     # renovate: depName=httpd datasource=docker
-    default = "2.4.72-alpine@sha256:e69c8b2d4380e31900c8ddf997d21941db2c05ce5c09a55c427738982a03c8e4"
+    default = "2.4.72-alpine@sha256:d56f7c9ec6781bb0b96170115dab2dc88bebfa6e24122594622af19877fc3175"
 }
 
 variable "modsecurity-nginx-version" {
