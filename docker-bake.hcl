@@ -10,7 +10,7 @@ variable "modsec3-flags" {
 
 variable "modsec2-version" {
     # renovate: depName=ModSecurity2 packageName=owasp-modsecurity/ModSecurity datasource=github-releases
-    default = "2.9.15"
+    default = "2.9.16"
 }
 
 variable "modsec2-flags" {
@@ -50,12 +50,12 @@ variable "crs-versions" {
 # variant has its own variable. The value is "<tag>@<digest>".
 variable "nginx-debian-image" {
     # renovate: depName=nginx/nginx-unprivileged datasource=docker
-    default = "1.30.9@sha256:9774fee2bdc6cffdeeb9851c9bd8b04d4b36964a0d78a34259e02dfffd1650bd"
+    default = "1.30.9@sha256:2e6af0f5fe0b4ae3d968dbde9b5c14e34fded0cf460de666b3259df88fb5ffd2"
 }
 
 variable "nginx-alpine-image" {
     # renovate: depName=nginx/nginx-unprivileged datasource=docker
-    default = "1.30.9-alpine@sha256:46616058d7d2fc49ef4c690a474cff668ad5a97e161e1e76b71d66a764c24330"
+    default = "1.30.9-alpine@sha256:4d4a6da0f8f556d28219a23cf9560936a6c340575989adb5446e56847bf74829"
 }
 
 variable "httpd-debian-image" {
