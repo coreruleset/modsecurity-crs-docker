@@ -69,7 +69,7 @@ variable "httpd-alpine-image" {
 }
 
 variable "modsecurity-nginx-version" {
-    default = "1.0.4"
+    default = "1.0.5"
 }
 
 variable "lua-version" {
