@@ -60,7 +60,7 @@ variable "nginx-alpine-image" {
 
 variable "httpd-debian-image" {
     # renovate: depName=httpd datasource=docker
-    default = "2.4.72@sha256:9cf7522cf82993ba13c53f0a81ff3b4fff5ae2a7e50daaa95421fbf13f8ec82f"
+    default = "2.4.72@sha256:b331fa0fc25d9362650f51e6476c6438c3d6964692341e29c1fb5e519c1ad376"
 }
 
 variable "httpd-alpine-image" {
