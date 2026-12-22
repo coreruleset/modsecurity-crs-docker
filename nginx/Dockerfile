@@ -278,6 +278,11 @@ RUN set -eux; \
     chown nginx:nginx "${NGINX_HOME}/conf"; \
     # Comment out the SecDisableBackendCompression option since it is not supported in V3
     sed -i 's/^\(SecDisableBackendCompression .*\)/# \1/' /etc/nginx/templates/modsecurity.d/modsecurity-override.conf.template; \
+    # Comment out rule 200017 (request target without a path): it needs
+    # ModSecurity-nginx 1.0.6 or later, and older connectors pass an
+    # absolute-form target without a path ("http://host?a=b") on as "?a=b"
+    sed -i '/^SecRule REQUEST_LINE /,/id:200017/ s/^/# /' /etc/nginx/templates/modsecurity.d/modsecurity.conf.template; \
+    grep -q '^#     "id:200017,' /etc/nginx/templates/modsecurity.d/modsecurity.conf.template; \
     ln -s /usr/local/modsecurity/lib/libmodsecurity.so.${MODSEC3_VERSION} /usr/local/modsecurity/lib/libmodsecurity.so.3.0; \
     ln -s /usr/local/modsecurity/lib/libmodsecurity.so.${MODSEC3_VERSION} /usr/local/modsecurity/lib/libmodsecurity.so.3; \
     ln -s /usr/local/modsecurity/lib/libmodsecurity.so.${MODSEC3_VERSION} /usr/local/modsecurity/lib/libmodsecurity.so; \
