@@ -1,7 +1,7 @@
 # docker-bake.hcl
 variable "modsec3-version" {
     # renovate: depName=ModSecurity3 packageName=owasp-modsecurity/ModSecurity datasource=github-releases
-    default = "3.0.18"
+    default = "3.0.19"
 }
 
 variable "modsec3-flags" {
@@ -10,7 +10,7 @@ variable "modsec3-flags" {
 
 variable "modsec2-version" {
     # renovate: depName=ModSecurity2 packageName=owasp-modsecurity/ModSecurity datasource=github-releases
-    default = "2.9.16"
+    default = "2.9.17"
 }
 
 variable "modsec2-flags" {
@@ -28,12 +28,12 @@ variable "previous-lts-crs-version" {
 
 variable "major-crs-version" {
     # renovate: depName=coreruleset/coreruleset datasource=github-releases
-    default = "4.31.0"
+    default = "4.32.0"
 }
 
 variable "current-lts-crs-version" {
     # renovate: depName=coreruleset-v4-lts packageName=coreruleset/coreruleset datasource=github-releases
-    default = "4.25.2"
+    default = "4.25.3"
 }
 
 variable "crs-versions" {
@@ -50,17 +50,17 @@ variable "crs-versions" {
 # variant has its own variable. The value is "<tag>@<digest>".
 variable "nginx-debian-image" {
     # renovate: depName=nginx/nginx-unprivileged datasource=docker
-    default = "1.30.9@sha256:2e6af0f5fe0b4ae3d968dbde9b5c14e34fded0cf460de666b3259df88fb5ffd2"
+    default = "1.30.9@sha256:30ef89643e72de9120263e06ffa7452ba50892e8c34212da8574ea39b1a3fc4b"
 }
 
 variable "nginx-alpine-image" {
     # renovate: depName=nginx/nginx-unprivileged datasource=docker
-    default = "1.30.9-alpine@sha256:4d4a6da0f8f556d28219a23cf9560936a6c340575989adb5446e56847bf74829"
+    default = "1.30.9-alpine@sha256:b21a4fb0c5ab736b3f6f6f268d1b99880a1e5b3d45bab58791280ec317aaa25d"
 }
 
 variable "httpd-debian-image" {
     # renovate: depName=httpd datasource=docker
-    default = "2.4.72@sha256:b331fa0fc25d9362650f51e6476c6438c3d6964692341e29c1fb5e519c1ad376"
+    default = "2.4.72@sha256:1d8c9f08f254f0c26dd44956602919754ee47cc82290f6ab57ea8b89ee9490fc"
 }
 
 variable "httpd-alpine-image" {
