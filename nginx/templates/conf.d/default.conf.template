@@ -110,6 +110,7 @@ server {
     ssl_protocols ${SSL_PROTOCOLS};
     ssl_ciphers ${SSL_CIPHERS};
     ssl_prefer_server_ciphers ${SSL_PREFER_CIPHERS};
+    ssl_ecdh_curve ${SSL_ECDH_CURVE};
 
     ssl_stapling ${SSL_OCSP_STAPLING};
     ssl_stapling_verify ${SSL_OCSP_STAPLING};
