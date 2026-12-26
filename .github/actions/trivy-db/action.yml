@@ -1,0 +1,23 @@
+---
+name: Trivy database
+description: Restore the cached Trivy vulnerability database into .trivy-cache and bring it up to date
+runs:
+  using: composite
+  steps:
+    # One cache entry per day: the database is refreshed below anyway, and a
+    # per-run key would fill the repository cache with copies of it.
+    - name: Trivy cache key
+      id: key
+      shell: bash
+      run: echo "day=$(date -u +%F)" >> "${GITHUB_OUTPUT}"
+
+    - name: Cache the Trivy database
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # ratchet:actions/cache@v6.1.0
+      with:
+        path: .trivy-cache
+        key: trivy-db-${{ steps.key.outputs.day }}
+        restore-keys: trivy-db-
+
+    - name: Update the Trivy database
+      shell: bash
+      run: '"${GITHUB_WORKSPACE}/.github/workflows/trivy.sh" update-db'
