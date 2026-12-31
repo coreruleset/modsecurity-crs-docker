@@ -38,6 +38,8 @@ jobs:
     needs:
       - prepare
     strategy:
+      # One image failing its scan should not hide the state of the others.
+      fail-fast: false
       matrix:
         include: ${{ fromJson(needs.prepare.outputs.matrix) }}
     steps:
@@ -159,3 +161,52 @@ jobs:
           path: "crs/tests/logs/${{ contains(matrix.target, 'apache') && 'modsec2-apache' || 'modsec3-nginx' }}/error.log"
           retention-days: 7
           overwrite: true
+
+      # The scanner runs as a container rather than through the action, and parses
+      # attacker-supplied image contents, so .github/workflows/trivy.sh gives it the
+      # database and the image and nothing else. Downloading the database is the only
+      # step that needs a network.
+      - name: Trivy database
+        uses: ./.github/actions/trivy-db
+
+      # The published image for the same target and platform is the baseline: a
+      # vulnerability it already has is not one this change introduced. Its tag comes
+      # from the base branch's bake file, because this change may move the tag, for
+      # example to a new LTS version that is not published yet.
+      - name: Fetch the published ${{ matrix.target }} image
+        id: baseline
+        env:
+          TARGET: ${{ matrix.target }}
+          PLATFORM: ${{ matrix.platforms }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "${BASE_REF}"
+          git show FETCH_HEAD:docker-bake.hcl > "${RUNNER_TEMP}/base-bake.hcl"
+          if ! image="$(docker buildx bake -f "${RUNNER_TEMP}/base-bake.hcl" --print "${TARGET}" \
+              | jq -er --arg target "${TARGET}" '.target[$target].tags | map(select(startswith("ghcr.io/"))) | .[0]')"; then
+            echo "::warning::${TARGET} is new in this change; every finding is reported and none fails the build"
+            exit 0
+          fi
+          # Only a missing image means there is nothing to compare with. Any other
+          # failure fails the step, rather than quietly turning the check off.
+          status=0
+          .github/workflows/trivy.sh fetch "${image}" "${PLATFORM}" published.tar || status=$?
+          case "${status}" in
+            0) echo "tar=published.tar" >> "${GITHUB_OUTPUT}" ;;
+            3) echo "::warning::${image} (${PLATFORM}) is not published; every finding is reported and none fails the build" ;;
+            *) exit "${status}" ;;
+          esac
+
+      # Runs last so a vulnerable base image doesn't hide functional test results.
+      # Fails only on fixed HIGH/CRITICAL vulnerabilities that the published image
+      # does not have. Those already in it usually wait on an upstream base image
+      # rebuild, which nothing in this repository can speed up, so they are reported
+      # as a warning instead.
+      - name: Scan ${{ matrix.target }} for vulnerabilities
+        env:
+          TARGET: ${{ matrix.target }}
+          BASELINE: ${{ steps.baseline.outputs.tar }}
+        run: |
+          .github/workflows/trivy.sh compare \
+            "${TARGET}-verification.tar" ${BASELINE:+"${BASELINE}"}

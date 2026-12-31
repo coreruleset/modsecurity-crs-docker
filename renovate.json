@@ -187,6 +187,16 @@
       "datasourceTemplate": "github-releases"
     },
     {
+      "description": "CI scripts: tool images",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.sh$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+[a-z_]+=\"[^\":]+:(?<currentValue>[^\"@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\""
+      ]
+    },
+    {
       "description": "Docs: CRS",
       "customType": "regex",
       "managerFilePatterns": [
