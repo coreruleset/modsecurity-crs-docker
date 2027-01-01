@@ -82,7 +82,7 @@ EOF
 # Backslashes are kept as they are: documented values such as `tag:\'...\'`
 # rely on them, and a `#` or `&` that is already escaped must stay that way.
 escape_replacement() {
-  printf '%s' "${1}" | tr '\n' ' ' | sed 's/\\\{0,1\}\([&#]\)/\\\1/g'
+  printf '%s' "${1}" | tr '\n' ' ' | sed 's/\(\(\\\\\)*\)\\\{0,1\}\([&#]\)/\1\\\3/g'
 }
 
 should_set() {

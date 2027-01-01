@@ -54,4 +54,15 @@ EOF
   done
 done
 
+# One backslash escapes the `#`, two are an escaped backslash before a plain `#`.
+for tag in 'team#dmz=team#dmz' 'team\#dmz=team#dmz' 'team\\#dmz=team\#dmz' 'team\\\#dmz=team\#dmz'; do
+  cat > "${workdir}/crs.conf" <<'EOF'
+SecAction "id:900000,phase:1,setvar:tx.blocking_paranoia_level=1"
+SecDefaultAction "phase:1,pass,tag:'${MODSEC_TAG}'"
+EOF
+  env -i PATH="${PATH}" CONFIG_FILE="${workdir}/crs.conf" MODSEC_TAG="${tag%%=*}" \
+    "$@" "${repo_root}/src/opt/modsecurity/configure-rules.sh" > /dev/null
+  grep -Fx "SecDefaultAction \"phase:1,pass,tag:'${tag#*=}'\"" "${workdir}/crs.conf" > /dev/null
+done
+
 printf '%s\n' 'configure-rules value tests passed'
