@@ -105,6 +105,12 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: ./tests/verify-http3.sh "${TARGET}"
 
+      - name: Verify nameservers of resolv.conf
+        if: ${{ matrix.target == 'nginx-debian-writable-latest' && matrix.platforms == 'linux/amd64' }}
+        env:
+          TARGET: ${{ matrix.target }}
+        run: ./tests/verify-resolver.sh "${TARGET}-verification"
+
       - name: Verify proxy mTLS
         if: ${{ (matrix.target == 'apache-debian-latest' || matrix.target == 'nginx-debian-writable-latest') && matrix.platforms == 'linux/amd64' }}
         env:
