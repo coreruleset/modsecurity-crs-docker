@@ -34,4 +34,24 @@ EOF
   done
 done
 
+# The phase actions and MODSEC_TAG go through their own substitutions.
+# The last value is written the way the README shows it, with escaped quotes.
+for action in \
+  "deny,status:302,redirect:https://example.com/a?b=1&c=2#d,tag:'\${MODSEC_TAG}'" \
+  "deny,status:302,redirect:https:\\/\\/example.com\\/a?b=1\\&c=2\\#d,tag:\\'\\\${MODSEC_TAG}\\'"; do
+  cat > "${workdir}/crs.conf" <<'EOF'
+SecAction "id:900000,phase:1,setvar:tx.blocking_paranoia_level=1"
+SecDefaultAction "phase:1,log,auditlog,pass"
+SecDefaultAction "phase:2,log,auditlog,pass"
+EOF
+  env -i PATH="${PATH}" CONFIG_FILE="${workdir}/crs.conf" MODSEC_TAG='team/waf&dmz' \
+    MODSEC_DEFAULT_PHASE1_ACTION="phase:1,${action}" \
+    MODSEC_DEFAULT_PHASE2_ACTION="phase:2,${action}" \
+    "$@" "${repo_root}/src/opt/modsecurity/configure-rules.sh" > /dev/null
+  for phase in 1 2; do
+    grep -Fx "SecDefaultAction \"phase:${phase},deny,status:302,redirect:https://example.com/a?b=1&c=2#d,tag:'team/waf&dmz'\"" \
+      "${workdir}/crs.conf" > /dev/null
+  done
+done
+
 printf '%s\n' 'configure-rules value tests passed'

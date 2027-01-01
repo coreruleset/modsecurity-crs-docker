@@ -78,6 +78,13 @@ wq
 EOF
 }
 
+# Escape a value for the replacement part of an `s###` command.
+# Backslashes are kept as they are: documented values such as `tag:\'...\'`
+# rely on them, and a `#` or `&` that is already escaped must stay that way.
+escape_replacement() {
+  printf '%s' "${1}" | tr '\n' ' ' | sed 's/\\\{0,1\}\([&#]\)/\\\1/g'
+}
+
 should_set() {
   test -n "${1}"
 }
@@ -199,7 +206,7 @@ if should_set "${var}"; then
   fi
   ed -s "${setup_conf_path}" <<EOF 2 > /dev/null
 /^SecDefaultAction.*phase:1/
-s/".*"/"${var}"/
+s#".*"#"$(escape_replacement "${var}")"#
 wq
 EOF
 fi
@@ -211,7 +218,7 @@ if should_set "${var}"; then
   fi
   ed -s "${setup_conf_path}" <<EOF 2 > /dev/null
 /^SecDefaultAction.*phase:2/
-s/".*"/"${var}"/
+s#".*"#"$(escape_replacement "${var}")"#
 wq
 EOF
 fi
@@ -223,7 +230,7 @@ if should_set "${var}"; then
     echo "Failed to find definition of MODSEC_TAG in ${setup_conf_path}. Skipping"
 
   else
-    sed -z -E -i "s/\\$\{MODSEC_TAG\}/${var}/g" "${setup_conf_path}"
+    sed -z -E -i "s#\\$\{MODSEC_TAG\}#$(escape_replacement "${var}")#g" "${setup_conf_path}"
   fi
 fi
 
